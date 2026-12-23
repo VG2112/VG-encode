@@ -38,12 +38,23 @@ random seed, and final-test rules in `DATA_NOTE.md` remain the source of truth.
 From the repository root, with the local data available:
 
 ```powershell
+python src/audit_dataset.py
 python src/train_campaign_auditor.py
 python src/train_influencer_intel.py
 python src/train_trend_scout.py
 python src/evaluate_planner_tuning.py
 ```
 
+The dataset audit checks identifiers, duplicate rows, dates, views, follower
+counts, price bands, orphan posts, and the frozen time windows. It prints an
+aggregate JSON report and never edits the input CSVs. Any hard issue stops the
+run with a nonzero exit code. Warnings need review before the results are used.
+To audit a data folder outside the repo, run
+`python src/audit_dataset.py --data-dir C:\path\to\local\data`.
+
 Campaign Auditor results are written to `results/campaign_auditor_tuning.json`.
 The evaluation uses seen creators and pre-final-test history; do not tune on the
 locked final test set.
+
+See [MODEL_EVIDENCE.md](MODEL_EVIDENCE.md) for the current baselines, evaluation
+limits, and the next steps for a defensible final evaluation.
