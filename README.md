@@ -77,3 +77,16 @@ The fitted model and `stream_audit_latest.csv` are written under ignored
 flags are for human review and do not establish fraud. The watcher re-scores
 when the local CSV changes. A collector or other process must append new rows
 with `creator_id, video_id, title, date, views` for new information to arrive.
+
+To create a **synthetic demo only** and exercise the full workflow without
+competition data:
+
+```powershell
+python src/create_demo_data.py
+python src/audit_dataset.py --data-dir data/demo
+python src/stream_auditor.py train --data-dir data/demo
+python src/stream_auditor.py once --data-dir data/demo
+```
+
+`data/demo/DATASET_README.txt` marks the generated rows as synthetic. Demo
+training validates the code path and is not evidence about real creators.

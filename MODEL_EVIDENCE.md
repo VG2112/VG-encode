@@ -104,6 +104,12 @@ probability. Actual user-facing fraud claims require reviewed real cases and
 evaluation on those labels. The fitted model and row-level output stay under
 the ignored local `data/` directory.
 
+`src/create_demo_data.py` can produce 100 synthetic creators and 8,000 synthetic
+posts under `data/demo/` to verify the end-to-end code path. The checked-out
+workspace currently has a model fitted to those demo rows; it is excluded from
+Git along with the demo CSVs and must be replaced by a fit on the competition
+data before being used for project decisions.
+
 ## Data handling
 
 Keep `creators.csv`, `posts.csv`, `unseen_creators.csv`, and generated per-row
