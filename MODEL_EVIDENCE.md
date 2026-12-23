@@ -14,6 +14,7 @@ copy before presenting them as current.
 | Campaign Auditor | Spike, posting-gap, and title-topic drift signals with a risk tier and reasons | Synthetic anomaly injection on seen creators, ranked within 50-creator draws |
 | Trend Scout | Ranked topics with predicted near-term growth | Time-based topic ranking evaluation |
 | Spending planner | Budget allocation under the prototype's rate card and hard limits | Five weekly tuning-date replay plus baselines and agent ablations |
+| Local stream auditor | Review-priority probability plus spike, gap, and title-drift signals | Creator-held-out synthetic anomaly benchmark; requires local training to create the fitted model |
 
 ## Saved baseline evidence
 
@@ -86,6 +87,22 @@ selection. The margin is promising but based on five tuning dates.
    to maximize raw views.
 4. Review false positives and missed anomalies with a human reviewer, then
    record adjudicated outcomes before training or tuning a supervised auditor.
+
+## Local stream auditor
+
+`src/stream_auditor.py` adds a Python Random Forest classifier for local review
+queues. It creates training examples from seen creators in the frozen training
+period, then injects controlled 5x view bursts, deleted posting stretches, and
+last-five-title swaps. A creator-group holdout keeps examples from the same
+creator together. Run `python src/stream_auditor.py train` to fit the local
+artifact; `once` scores the latest CSV and `watch` polls it for updates.
+
+The model's training labels mean “one of these injected patterns” versus
+“unmodified sampled history.” They do not mean fraud. Its probability is a
+review-priority score from a synthetic training design, not a calibrated fraud
+probability. Actual user-facing fraud claims require reviewed real cases and
+evaluation on those labels. The fitted model and row-level output stay under
+the ignored local `data/` directory.
 
 ## Data handling
 

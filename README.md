@@ -58,3 +58,22 @@ locked final test set.
 
 See [MODEL_EVIDENCE.md](MODEL_EVIDENCE.md) for the current baselines, evaluation
 limits, and the next steps for a defensible final evaluation.
+
+## Local streaming auditor
+
+The trainable review model is implemented in `src/stream_auditor.py`. It learns
+from seen creators in the frozen training period, using clean histories plus
+controlled spike, posting-gap, and topic-swap examples. Train it locally, then
+score once or watch an append-updated `posts.csv`:
+
+```powershell
+python src/stream_auditor.py train
+python src/stream_auditor.py once
+python src/stream_auditor.py watch --interval 10
+```
+
+The fitted model and `stream_audit_latest.csv` are written under ignored
+`data/`. The output gives a review-priority score and the component signals;
+flags are for human review and do not establish fraud. The watcher re-scores
+when the local CSV changes. A collector or other process must append new rows
+with `creator_id, video_id, title, date, views` for new information to arrive.
