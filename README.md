@@ -74,9 +74,28 @@ python src/stream_auditor.py watch --interval 10
 
 The fitted model and `stream_audit_latest.csv` are written under ignored
 `data/`. The output gives a review-priority score and the component signals;
-flags are for human review and do not establish fraud. The watcher re-scores
-when the local CSV changes. A collector or other process must append new rows
-with `creator_id, video_id, title, date, views` for new information to arrive.
+flags are for human review and do not establish fraud. By default, development
+scoring leaves out unseen creators and posts dated 2026-09-28 or later to keep
+the locked final-test data out of review. For a final evaluation or live
+monitoring, use `--include-locked`. A collector or other process must append new
+rows with `creator_id, video_id, title, date, views` for new information to
+arrive.
+
+## Competition data workflow
+
+To copy competition CSVs from a local source folder, compare them with the
+frozen snapshot, train the local model, score the development set, and create a
+manual review sheet, run:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\run_competition.ps1 -SourceDir "C:\folder\with\the\csvs"
+```
+
+Omit `-SourceDir` if the three CSVs are already in `data\competition`. The
+snapshot check compares creator/post counts, time-window counts, and the unseen
+creator list with `DATA_NOTE.md`. The review sheet is saved as
+`data\competition\review_log.csv`; fill `evidence_checked`, `assessment`, and
+`reason` after checking each creator. Existing review sheets are preserved.
 
 To create a **synthetic demo only** and exercise the full workflow without
 competition data:

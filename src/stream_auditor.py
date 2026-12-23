@@ -20,7 +20,7 @@ from sklearn.metrics import classification_report
 from sklearn.model_selection import GroupShuffleSplit
 from sklearn.feature_extraction.text import TfidfVectorizer
 
-from features import RANDOM_SEED, TRAIN_END_EXCL, load_data, resolve_data_dir
+from features import RANDOM_SEED, TRAIN_END_EXCL, TUNING_END_EXCL, load_data, resolve_data_dir
 from train_campaign_auditor import (
     alter_gap_third,
     alter_spike_5x,
@@ -36,6 +36,7 @@ FEATURE_NAMES = [
     "gap_signal", "topic_drift_signal",
 ]
 MIN_HISTORY = 30
+SHORT_CLEAN_SAMPLES = 2
 DEFAULT_MODEL_NAME = "stream_auditor.joblib"
 DEFAULT_OUTPUT_NAME = "stream_audit_latest.csv"
 
@@ -67,10 +68,9 @@ def history_features(history, word_vec, char_vec):
     ], dtype=float)
 
 
-def fit_stream_model(base_dir=".", model_path=None):
+def fit_stream_model(data_dir, model_path=None):
     """Train and creator-holdout-check on train-period clean and injected histories."""
-    data_dir = resolve_data_dir(base_dir)
-    _, posts, _ = load_data(base_dir)
+    _, posts, _ = load_data(data_dir=data_dir)
     train_posts = posts[(posts["split"] == "train") & (~posts["is_unseen"])].copy()
     train_posts = train_posts.sort_values(["creator_id", "date_dt", "video_id"])
     histories = {
@@ -98,6 +98,7 @@ def fit_stream_model(base_dir=".", model_path=None):
 
     rows, labels, groups = [], [], []
     rng = np.random.default_rng(RANDOM_SEED + 700)
+    short_rng = np.random.default_rng(RANDOM_SEED + 701)
     for cid, g in eligible.items():
         clean = history_features(g, word_vec, char_vec)
         if clean is None:
@@ -105,6 +106,16 @@ def fit_stream_model(base_dir=".", model_path=None):
         rows.append(clean)
         labels.append(0)
         groups.append(cid)
+        # Include clean shorter windows so normal history length changes are not
+        # automatically interpreted as anomaly evidence during live scoring.
+        for _ in range(SHORT_CLEAN_SAMPLES):
+            size = int(short_rng.integers(MIN_HISTORY, len(g) + 1))
+            start = int(short_rng.integers(0, len(g) - size + 1))
+            short_features = history_features(g.iloc[start:start + size], word_vec, char_vec)
+            if short_features is not None:
+                rows.append(short_features)
+                labels.append(0)
+                groups.append(cid)
         for transform in (alter_spike_5x, alter_gap_third):
             altered, ok = transform(g, rng)
             if ok:
@@ -145,7 +156,7 @@ def fit_stream_model(base_dir=".", model_path=None):
         "char_vec": char_vec,
         "feature_names": FEATURE_NAMES,
         "min_history": MIN_HISTORY,
-        "training_protocol": "Synthetic spike/gap/topic-swap labels; seen TRAIN creators only; creator-group holdout.",
+        "training_protocol": "Synthetic spike/gap/topic-swap labels plus clean short windows; seen TRAIN creators only; creator-group holdout.",
         "train_creator_count": int(len(set(group_ids[train_idx]))),
         "holdout_creator_count": int(len(set(group_ids[hold_idx]))),
         "sample_count": int(len(y)),
@@ -169,8 +180,8 @@ def fit_stream_model(base_dir=".", model_path=None):
     return output
 
 
-def score_file(data_path, model_path, output_path):
-    """Score the latest available local history for each eligible creator."""
+def score_file(data_path, model_path, output_path, data_dir, include_locked=False):
+    """Score local histories, excluding unseen/final-test data by default."""
     bundle = joblib.load(model_path)
     posts = pd.read_csv(data_path)
     required = {"creator_id", "video_id", "title", "date", "views"}
@@ -182,6 +193,11 @@ def score_file(data_path, model_path, output_path):
     posts["title"] = posts["title"].fillna("").astype(str)
     posts["views"] = pd.to_numeric(posts["views"], errors="coerce")
     posts = posts.dropna(subset=["date_dt", "views"])
+    if not include_locked:
+        unseen = pd.read_csv(os.path.join(data_dir, "unseen_creators.csv"))
+        unseen_ids = set(unseen["creator_id"].astype(str).str.strip())
+        posts = posts[(posts["date_dt"] < TUNING_END_EXCL)
+                      & ~posts["creator_id"].str.strip().isin(unseen_ids)]
     scored, vectors = [], []
     for cid, history in posts.groupby("creator_id", sort=False):
         feature = history_features(history, bundle["word_vec"], bundle["char_vec"])
@@ -221,6 +237,8 @@ def main():
     parser.add_argument("--model", help="Model output/input path; defaults to DATA_DIR/stream_auditor.joblib")
     parser.add_argument("--output", help="Audit output CSV; defaults to DATA_DIR/stream_audit_latest.csv")
     parser.add_argument("--interval", type=float, default=10.0, help="Seconds between local CSV change checks")
+    parser.add_argument("--include-locked", action="store_true",
+                        help="Include unseen creators and post-cutoff data; use for final evaluation or live monitoring")
     args = parser.parse_args()
     repo_root = os.path.dirname(os.path.dirname(__file__))
     data_dir = args.data_dir or resolve_data_dir(repo_root)
@@ -229,13 +247,13 @@ def main():
     output_path = args.output or os.path.join(data_dir, DEFAULT_OUTPUT_NAME)
 
     if args.action == "train":
-        print(json.dumps(fit_stream_model(args.data_dir or repo_root, model_path), indent=2))
+        print(json.dumps(fit_stream_model(data_dir, model_path), indent=2))
         return 0
     if not os.path.isfile(model_path):
         print(f"Model not found: {model_path}. Train it first with: python src/stream_auditor.py train", file=sys.stderr)
         return 2
     if args.action == "once":
-        print(json.dumps(score_file(posts_path, model_path, output_path), indent=2))
+        print(json.dumps(score_file(posts_path, model_path, output_path, data_dir, args.include_locked), indent=2))
         return 0
 
     print(f"Watching {posts_path} every {args.interval:g}s; Ctrl+C stops the local watcher.")
@@ -245,7 +263,7 @@ def main():
             stat = os.stat(posts_path)
             state = (stat.st_size, stat.st_mtime_ns)
             if state != last_state:
-                summary = score_file(posts_path, model_path, output_path)
+                summary = score_file(posts_path, model_path, output_path, data_dir, args.include_locked)
                 print(f"{datetime.now(timezone.utc).isoformat()} {json.dumps(summary)}", flush=True)
                 last_state = state
             time.sleep(max(1.0, args.interval))

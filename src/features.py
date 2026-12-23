@@ -70,8 +70,9 @@ def resolve_data_dir(base_dir=".", required_files=("creators.csv", "posts.csv", 
     )
 
 
-def load_data(base_dir="."):
-    data_dir = resolve_data_dir(base_dir)
+def load_data(base_dir=".", data_dir=None):
+    """Load local CSVs; an explicit data_dir takes precedence over the environment."""
+    data_dir = data_dir or resolve_data_dir(base_dir)
     creators = pd.read_csv(os.path.join(data_dir, "creators.csv"))
     posts = pd.read_csv(os.path.join(data_dir, "posts.csv"))
     unseen = pd.read_csv(os.path.join(data_dir, "unseen_creators.csv"))
