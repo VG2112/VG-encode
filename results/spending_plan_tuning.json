@@ -1,0 +1,69 @@
+{
+  "evaluation": "5 weekly tuning dates (realized views over next 28d; final_test untouched)",
+  "budget_per_date": 1000000,
+  "totals": {
+    "most_followed_views": 40018207,
+    "planner_only_views": 90451409,
+    "full_system_views": 74965953,
+    "no_influencer_intel_views": 95234120,
+    "no_trend_scout_views": 75719576,
+    "no_campaign_auditor_views": 84818791
+  },
+  "per_date": [
+    {
+      "date": "2026-08-03",
+      "eligible_creators": 155,
+      "disagreements": 38,
+      "most_followed_views": 1962334,
+      "planner_only_views": 25874763,
+      "full_system_views": 20815039,
+      "no_influencer_intel_views": 26223939,
+      "no_trend_scout_views": 20815039,
+      "no_campaign_auditor_views": 21118011
+    },
+    {
+      "date": "2026-08-10",
+      "eligible_creators": 163,
+      "disagreements": 41,
+      "most_followed_views": 1914070,
+      "planner_only_views": 23581454,
+      "full_system_views": 21405580,
+      "no_influencer_intel_views": 23581454,
+      "no_trend_scout_views": 21405580,
+      "no_campaign_auditor_views": 24596944
+    },
+    {
+      "date": "2026-08-17",
+      "eligible_creators": 164,
+      "disagreements": 36,
+      "most_followed_views": 1778448,
+      "planner_only_views": 15901068,
+      "full_system_views": 8709184,
+      "no_influencer_intel_views": 15901068,
+      "no_trend_scout_views": 8709184,
+      "no_campaign_auditor_views": 15814923
+    },
+    {
+      "date": "2026-08-24",
+      "eligible_creators": 163,
+      "disagreements": 47,
+      "most_followed_views": 4817308,
+      "planner_only_views": 10606861,
+      "full_system_views": 11798662,
+      "no_influencer_intel_views": 10575990,
+      "no_trend_scout_views": 11798662,
+      "no_campaign_auditor_views": 11051425
+    },
+    {
+      "date": "2026-08-31",
+      "eligible_creators": 167,
+      "disagreements": 55,
+      "most_followed_views": 29546047,
+      "planner_only_views": 14487263,
+      "full_system_views": 12237488,
+      "no_influencer_intel_views": 18951669,
+      "no_trend_scout_views": 12991111,
+      "no_campaign_auditor_views": 12237488
+    }
+  ]
+}
