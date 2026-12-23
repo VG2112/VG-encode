@@ -37,10 +37,44 @@ RE_LIVE = re.compile(r"\blive\b|\bstream(ing)?\b", re.I)
 RE_REVIEW = re.compile(r"\breview\b|\bunbox(ing)?\b|\bvs\.?\b|\btest\b|\bcompar(e|ison)\b|\bbest\b|\bunder\s*\d+", re.I)
 
 
+def resolve_data_dir(base_dir=".", required_files=("creators.csv", "posts.csv", "unseen_creators.csv")):
+    """Find the local, git-ignored dataset directory used by model scripts.
+
+    SPEND_IT_RIGHT_DATA_DIR takes precedence so raw API data can stay outside the
+    repository. Otherwise, support both the historical repo-root layout and the
+    ignored ``data/`` directory.
+    """
+    configured = os.environ.get("SPEND_IT_RIGHT_DATA_DIR")
+    candidates = []
+    if configured:
+        candidates.append(os.path.abspath(os.path.expanduser(configured)))
+    candidates.extend([
+        os.path.abspath(os.path.join(base_dir, "data")),
+        os.path.abspath(base_dir),
+    ])
+
+    checked = []
+    for candidate in dict.fromkeys(candidates):
+        missing = [name for name in required_files if not os.path.isfile(os.path.join(candidate, name))]
+        if not missing:
+            return candidate
+        checked.append(f"{candidate} (missing: {', '.join(missing)})")
+
+    expected = ", ".join(required_files)
+    checked_text = "\n  - ".join(checked)
+    raise FileNotFoundError(
+        "Spend It Right local data is unavailable. Required files: "
+        f"{expected}. Put them in the repo's ignored data/ folder or set "
+        "SPEND_IT_RIGHT_DATA_DIR to their folder. Checked:\n  - "
+        f"{checked_text}"
+    )
+
+
 def load_data(base_dir="."):
-    creators = pd.read_csv(os.path.join(base_dir, "creators.csv"))
-    posts = pd.read_csv(os.path.join(base_dir, "posts.csv"))
-    unseen = pd.read_csv(os.path.join(base_dir, "unseen_creators.csv"))
+    data_dir = resolve_data_dir(base_dir)
+    creators = pd.read_csv(os.path.join(data_dir, "creators.csv"))
+    posts = pd.read_csv(os.path.join(data_dir, "posts.csv"))
+    unseen = pd.read_csv(os.path.join(data_dir, "unseen_creators.csv"))
     unseen_ids = set(unseen["creator_id"].astype(str))
 
     posts["date_dt"] = pd.to_datetime(posts["date"], utc=True)

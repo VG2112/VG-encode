@@ -2,10 +2,15 @@
 and compute the frozen split dates and 10% unseen creator list (random seed = 42).
 """
 import json
+import os
 import random
+import sys
 from datetime import timedelta
 
 import pandas as pd
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "src"))
+from features import resolve_data_dir
 
 SEED = 42
 PRICE_MAP = {
@@ -16,9 +21,13 @@ PRICE_MAP = {
     "1m_plus": 300_000,
 }
 
-creators = pd.read_csv("creators.csv")
-posts = pd.read_csv("posts.csv")
-seed_verified = pd.read_csv("verified_seed_channels.csv")
+data_dir = resolve_data_dir(
+    ".",
+    required_files=("creators.csv", "posts.csv", "verified_seed_channels.csv"),
+)
+creators = pd.read_csv(os.path.join(data_dir, "creators.csv"))
+posts = pd.read_csv(os.path.join(data_dir, "posts.csv"))
+seed_verified = pd.read_csv(os.path.join(data_dir, "verified_seed_channels.csv"))
 
 posts["date_dt"] = pd.to_datetime(posts["date"], utc=True)
 collected_at = pd.to_datetime(creators["collected_at"].iloc[0], utc=True)
@@ -64,7 +73,9 @@ unseen_set = set(unseen_ids)
 
 unseen_df = creators[creators["creator_id"].isin(unseen_set)].copy()
 unseen_df = unseen_df.sort_values(["band", "followers"], ascending=[True, False])
-unseen_df[["creator_id", "name", "followers", "band"]].to_csv("unseen_creators.csv", index=False)
+unseen_df[["creator_id", "name", "followers", "band"]].to_csv(
+    os.path.join(data_dir, "unseen_creators.csv"), index=False
+)
 unseen_band_counts = unseen_df["band"].value_counts().to_dict()
 
 # 6. Calendar split dates (Appendix rule 2: single-day snapshot -> count back from 30 days before collected_at)
@@ -133,7 +144,7 @@ summary = {
     },
 }
 
-with open("data_summary.json", "w", encoding="utf-8") as f:
+with open(os.path.join(data_dir, "data_summary.json"), "w", encoding="utf-8") as f:
     json.dump(summary, f, indent=2)
 
 print(json.dumps(summary, indent=2))

@@ -1,2 +1,49 @@
 # VG-encode
-Complete Repo for Spend it right program
+
+Spend It Right prototype and model workbench for the IIT Guwahati EnCode 2027
+challenge.
+
+The starting prototype was copied from
+[vaibhavwarrior7/Spend-It-Right](https://github.com/vaibhavwarrior7/Spend-It-Right)
+with the source owner's permission. The source repository is left unchanged.
+
+## Local data
+
+The challenge CSVs are intentionally not stored in Git. The `.gitignore` excludes
+CSV files and the `data/` directory. The training and evaluation scripts need:
+
+- `creators.csv`
+- `posts.csv`
+- `unseen_creators.csv`
+
+Put these files in the ignored `data/` directory, or set
+`SPEND_IT_RIGHT_DATA_DIR` to a local folder containing them. The scripts also
+continue to support the original layout with the CSVs at the repository root.
+To regenerate the unseen-creator split, also place `verified_seed_channels.csv`
+in that folder; `validate_and_split.py` writes its generated split and summary
+there so raw-data outputs do not replace tracked repository summaries.
+
+PowerShell example:
+
+```powershell
+$env:SPEND_IT_RIGHT_DATA_DIR = 'C:\path\to\local\spend-it-right-data'
+python src/train_campaign_auditor.py
+```
+
+The raw files should stay local and must not be committed. The frozen split,
+random seed, and final-test rules in `DATA_NOTE.md` remain the source of truth.
+
+## Reproducing model work
+
+From the repository root, with the local data available:
+
+```powershell
+python src/train_campaign_auditor.py
+python src/train_influencer_intel.py
+python src/train_trend_scout.py
+python src/evaluate_planner_tuning.py
+```
+
+Campaign Auditor results are written to `results/campaign_auditor_tuning.json`.
+The evaluation uses seen creators and pre-final-test history; do not tune on the
+locked final test set.
