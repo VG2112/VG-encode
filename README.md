@@ -7,6 +7,14 @@ The starting prototype was copied from
 [vaibhavwarrior7/Spend-It-Right](https://github.com/vaibhavwarrior7/Spend-It-Right)
 with the source owner's permission. The source repository is left unchanged.
 
+## One-command run
+
+From PowerShell, run `powershell -ExecutionPolicy Bypass -File .\run_auditor.ps1`.
+If all three real competition CSVs are in `data\competition`, it runs the
+competition checks, training, scoring, and review-sheet creation. If none are
+there, it runs the clearly labeled synthetic demo. If only some are present, it
+stops and lists the missing files.
+
 ## Local data
 
 The challenge CSVs are intentionally not stored in Git. The `.gitignore` excludes
